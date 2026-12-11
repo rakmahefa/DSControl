@@ -553,8 +553,10 @@ mod tests {
         assert!(!should_blink(&cfg, &batt("Charging")));
         assert!(!should_blink(&cfg, &batt("Full")));
         assert!(!should_blink(&cfg, &batt("Unknown")));
-        let mut no_blink = Config::default();
-        no_blink.blink_enabled = false;
+        let no_blink = Config {
+            blink_enabled: false,
+            ..Default::default()
+        };
         assert!(!should_blink(&no_blink, &batt("Discharging")));
     }
 

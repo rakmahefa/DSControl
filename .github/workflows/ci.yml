@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Lint & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --all-targets
+
+  build:
+    name: Build binary (x86_64)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release
+        run: cargo build --release --locked
+
+      - name: Package archive
+        run: |
+          set -eu
+          ARCHIVE="dscontrol-${GITHUB_REF_NAME//\//-}-x86_64.tar.gz"
+          mkdir -p dist
+          tar -czf "dist/$ARCHIVE" -C target/release dscontrol
+          sha256sum "dist/$ARCHIVE" > "dist/$ARCHIVE.sha256"
+          cat "dist/$ARCHIVE.sha256"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dscontrol-x86_64
+          path: dist/*
+          if-no-files-found: error
+
+  package:
+    name: Arch package
+    needs: test
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install build tools
+        run: pacman -Syu --noconfirm --needed base-devel rust git
+
+      - uses: actions/checkout@v4
+
+      - name: Build pacman package
+        run: |
+          set -eu
+          useradd -m builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          sudo -u builder CARGO_HOME=/home/builder/.cargo \
+            makepkg --noconfirm --nodeps --cleanbuild --nocheck
+          mkdir -p dist
+          mv -- *.pkg.tar.zst dist/
+          cd dist
+          sha256sum -- *.pkg.tar.zst > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dscontrol-arch-package
+          path: dist/*
+          if-no-files-found: error

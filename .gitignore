@@ -1,0 +1,19 @@
+# Rust build output
+/target/
+/src/target/
+
+# Arch packaging output
+/pkg/
+*.pkg.tar.zst
+*.pkg.tar.xz
+
+# Editor and local tool files
+.freebuff/
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs and temp files
+*.log
+*.tmp
