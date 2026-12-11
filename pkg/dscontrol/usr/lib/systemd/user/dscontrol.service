@@ -1,0 +1,12 @@
+[Unit]
+Description=DSControl - Zero-latency DualShock 4 passive energy-saver daemon
+After=graphical-session.target bluetooth.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/dscontrol
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

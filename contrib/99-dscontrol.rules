@@ -1,0 +1,15 @@
+# DSControl udev rules (no kernel driver modification required)
+# Install to: /etc/udev/rules.d/99-dscontrol.rules
+# Reload with: sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# 1. Allow user-space control of DualShock 4 Lightbar sysfs brightness (hid_playstation)
+ACTION=="add|change", SUBSYSTEM=="leds", SUBSYSTEMS=="hid", DRIVERS=="playstation", ATTRS{id/vendor}=="054c", ATTRS{id/product}=="09cc|05c4", RUN+="/bin/chmod 0666 /sys%p/brightness"
+
+# 2. OPTIONAL: Prevent games/Wine/Proton from opening Gyro (Motion Sensors) and Touchpad
+# Uncomment if you never use gyro or touchpad in games:
+# ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", SUBSYSTEMS=="hid", ATTRS{id/vendor}=="054c", ATTRS{id/product}=="09cc|05c4", ATTRS{name}=="*Motion Sensors", MODE="0600", TAG-="uaccess"
+# ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", SUBSYSTEMS=="hid", ATTRS{id/vendor}=="054c", ATTRS{id/product}=="09cc|05c4", ATTRS{name}=="*Touchpad", MODE="0600", TAG-="uaccess"
+
+# 3. OPTIONAL: Prevent games/SDL/Proton from writing LED/rumble directly via hidraw
+# (Note: if uncommented, ensure rule #1 above is active so dscontrol uses sysfs LEDs!)
+# ACTION=="add|change", SUBSYSTEM=="hidraw", KERNELS=="*054C:09CC*|*054C:05C4*", MODE="0600", TAG-="uaccess"
