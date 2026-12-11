@@ -61,6 +61,7 @@ jobs:
           name: dscontrol-x86_64
           path: dist/*
           if-no-files-found: error
+          retention-days: 7
 
   package:
     name: Arch package
@@ -76,10 +77,16 @@ jobs:
       - name: Build pacman package
         run: |
           set -eu
+          # The Rust sources live in ./src, which is also makepkg's default
+          # $srcdir. Move the makepkg build directory out of the project so a
+          # clean build never deletes the sources.
+          sed 's|^#BUILDDIR=.*|BUILDDIR=/tmp/makepkg|' /etc/makepkg.conf \
+            > /tmp/makepkg.conf
           useradd -m builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
           sudo -u builder CARGO_HOME=/home/builder/.cargo \
-            makepkg --noconfirm --nodeps --cleanbuild --nocheck
+            makepkg --config /tmp/makepkg.conf --noconfirm --nodeps \
+              --cleanbuild --nocheck
           mkdir -p dist
           mv -- *.pkg.tar.zst dist/
           cd dist
@@ -92,3 +99,4 @@ jobs:
           name: dscontrol-arch-package
           path: dist/*
           if-no-files-found: error
+          retention-days: 7
